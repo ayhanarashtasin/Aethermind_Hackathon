@@ -15,8 +15,8 @@ No server credentials are stored in GitHub.
 
 ## Viewing the dashboard
 
-- **Private (current):** `ssh -L 8100:127.0.0.1:8100 root@<server IP>`, then open http://localhost:8100
-- **Public:** on the VPS, `echo BOT_BIND=0.0.0.0 > /opt/aethermind-bot/.env`, then
+- **Private:** `ssh -L 8100:127.0.0.1:8100 root@<server IP>`, then open http://localhost:8100
+- **Public (current, http://201.18.197.40:8100):** on the VPS, `echo BOT_BIND=0.0.0.0 > /opt/aethermind-bot/.env`, then
   `cd /opt/aethermind-bot && docker compose up -d`. Dashboard: `http://<server IP>:8100`.
   The dashboard has no login; it is paper trading only.
 
