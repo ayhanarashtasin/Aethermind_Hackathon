@@ -269,7 +269,7 @@ function Decisions({ decisions, now, nextClose }: { decisions: Dict[]; now: numb
         {decisions.map((d) => (
           <div className="feed-item" key={d.decision_id}>
             <div className="kpi-row">
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {kindChip(d.kind)}
                 <span className={`chip ${d.status === 'EXECUTED' ? 'pos' : d.status === 'WORKING' ? 'warn' : ''}`}>{d.status}</span>
               </div>
@@ -306,7 +306,7 @@ function Orders({ orders, base }: { orders: Dict[]; base: string }) {
         </div>
         <span className="kpi-small">Every order event is persisted idempotently by client order ID</span>
       </div>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Order execution and audit log" tabIndex={0}>
         <table className="grid">
           <thead>
             <tr>
@@ -353,7 +353,7 @@ function Journal({ trades }: { trades: Dict[] }) {
           Trade Journal <span className="count">{trades.length} round-trips</span>
         </div>
       </div>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Trade journal" tabIndex={0}>
         <table className="grid">
           <thead>
             <tr>
@@ -402,7 +402,7 @@ function OpenPositions({ pos }: { pos: Dict }) {
           {pos.working.length > 0 && <span className="chip warn">{pos.working.length} working</span>}
         </div>
       </div>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="Open positions" tabIndex={0}>
         <table className="grid">
           <thead>
             <tr>

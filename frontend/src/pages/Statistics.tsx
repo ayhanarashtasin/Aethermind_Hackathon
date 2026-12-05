@@ -1,5 +1,5 @@
 import { AreaSeries, ColorType, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { usePoll, type Dict } from '../api'
 import { duration, num, pct, tone, usd } from '../format'
 
@@ -38,7 +38,7 @@ function Filters({ f, strategy, symbol, period, set }: {
       </label>
       <div className="field">
         <span className="label">P&amp;L period</span>
-        <div className="tf-group" role="tablist">
+        <div className="tf-group" role="group" aria-label="P&L period">
           {PERIODS.map((p) => (
             <button key={p.id} className={`tf ${p.id === period ? 'active' : ''}`} onClick={() => set('period', p.id)}
               aria-pressed={p.id === period}>{p.label}</button>
@@ -86,9 +86,19 @@ function Summary({ s }: { s: Dict }) {
 /* ------------------------------------------------------------------ period bar chart (diverging) */
 function PeriodBars({ rows, period }: { rows: Dict[]; period: Period }) {
   const [hover, setHover] = useState<number | null>(null)
-  if (!rows.length) return <div className="empty">No closed trades in this selection yet.</div>
-  const W = 760
-  const H = 250
+  const [W, setWidth] = useState(760)
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const node = box.current
+    if (!node) return
+    const updateWidth = () => setWidth(node.clientWidth)
+    updateWidth()
+    const observer = new ResizeObserver(updateWidth)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+  if (!rows.length) return <div ref={box} className="empty">No closed trades in this selection yet.</div>
+  const H = W < 420 ? 210 : 250
   const pad = { l: 62, r: 12, t: 12, b: 28 }
   const max = Math.max(1e-9, ...rows.map((r) => Math.abs(r.net)))
   const iw = W - pad.l - pad.r
@@ -97,11 +107,14 @@ function PeriodBars({ rows, period }: { rows: Dict[]; period: Period }) {
   const bw = iw / rows.length
   const y = (v: number) => zero - (v / max) * (ih / 2)
   const ticks = [max, max / 2, 0, -max / 2, -max]
-  const every = Math.max(1, Math.ceil(rows.length / 10))
+  const labelWidth = period === 'day' ? 44 : 64
+  const labels = Math.max(1, Math.min(10, Math.floor(iw / labelWidth)))
+  const every = Math.ceil(rows.length / labels)
   const h = hover != null ? rows[hover] : null
   return (
-    <div style={{ position: 'relative' }}>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${period} net P&L`} onMouseLeave={() => setHover(null)}>
+    <div ref={box} style={{ position: 'relative' }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={`${period} net P&L`}
+        onPointerLeave={(event) => { if (event.pointerType !== 'touch') setHover(null) }}>
         {ticks.map((t, i) => (
           <g key={i}>
             <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? '#334155' : '#161e2b'} />
@@ -116,14 +129,16 @@ function PeriodBars({ rows, period }: { rows: Dict[]; period: Period }) {
           const w = Math.max(1, Math.min(bw - 2, 28))
           const cx = x + (bw - w) / 2
           return (
-            <g key={r.key} onMouseEnter={() => setHover(i)}>
+            <g key={r.key} onPointerEnter={(event) => { if (event.pointerType !== 'touch') setHover(i) }}
+              onClick={() => setHover(i)}>
               <rect x={x} y={pad.t} width={bw} height={ih} fill={hover === i ? '#ffffff0a' : 'transparent'} />
               {r.net !== 0 && (
                 <rect x={cx} y={r.net > 0 ? y(r.net) : zero} width={w} height={Math.max(bh, 1)} rx={2}
                   fill={r.net > 0 ? POS : NEG} opacity={hover == null || hover === i ? 1 : 0.55} />
               )}
               {i % every === 0 && (
-                <text x={x + bw / 2} y={H - 8} textAnchor="middle" fontSize="10" fill="#6b7688" fontFamily="monospace">
+                <text x={Math.min(x + bw / 2, W - labelWidth / 2)} y={H - 8} textAnchor="middle" fontSize="10"
+                  fill="#6b7688" fontFamily="monospace">
                   {period === 'day' ? r.key.slice(5) : r.key}
                 </text>
               )}
@@ -132,7 +147,7 @@ function PeriodBars({ rows, period }: { rows: Dict[]; period: Period }) {
         })}
       </svg>
       {h && (
-        <div className="tooltip" style={{ left: `${Math.min(85, Math.max(15, ((pad.l + (hover! + 0.5) * bw) / W) * 100))}%` }}>
+        <div className="tooltip" style={{ left: `clamp(min(120px, 50%), ${pad.l + (hover! + 0.5) * bw}px, max(50%, 100% - 120px))` }}>
           <div className="mono" style={{ fontWeight: 600 }}>{h.key}</div>
           <div>Net <span className={`mono ${tone(h.net)}`}>{usd(h.net, 2, true)}</span> · return <span className="mono">{pct(h.return_pct)}</span></div>
           <div>Trades <span className="mono">{h.trades}</span> ({h.wins}W / {h.losses}L) · fees <span className="mono">{usd(h.fees)}</span></div>
@@ -157,6 +172,7 @@ function AreaChart({ points, kind }: { points: Dict[]; kind: 'equity' | 'drawdow
       grid: { vertLines: { visible: false }, horzLines: { color: '#161e2b' } },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderColor: '#1d2636', timeVisible: true },
+      handleScroll: { vertTouchDrag: false },
       localization: {
         priceFormatter: kind === 'equity' ? (v: number) => `$${v.toFixed(2)}` : (v: number) => `${v.toFixed(2)}%`,
       },
@@ -199,19 +215,21 @@ function Calendar({ days }: { days: Dict[] }) {
   }
   return (
     <div className="calendar">
-      <div className="cal-days">{['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].map((d, i) => <span key={i}>{d}</span>)}</div>
-      <div className="cal-grid">
-        {weeks.map((w, i) => (
-          <div key={i} className="cal-col">
-            {w.map((d) => {
-              const v = map.get(d.day)
-              return (
-                <div key={d.day} className="cal-cell" style={{ background: color(v?.net) }}
-                  title={`${d.day}: ${v ? `${usd(v.net, 2, true)} · ${v.trades} trade(s)` : 'no closed trades'}`} />
-              )
-            })}
-          </div>
-        ))}
+      <div className="calendar-scroll" role="region" aria-label="Daily profit and loss calendar" tabIndex={0}>
+        <div className="cal-days">{['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].map((d, i) => <span key={i}>{d}</span>)}</div>
+        <div className="cal-grid">
+          {weeks.map((w, i) => (
+            <div key={i} className="cal-col">
+              {w.map((d) => {
+                const v = map.get(d.day)
+                return (
+                  <div key={d.day} className="cal-cell" style={{ background: color(v?.net) }}
+                    title={`${d.day}: ${v ? `${usd(v.net, 2, true)} · ${v.trades} trade(s)` : 'no closed trades'}`} />
+                )
+              })}
+            </div>
+          ))}
+        </div>
       </div>
       <div className="cal-legend">
         <span>Loss</span>
@@ -229,7 +247,7 @@ function PeriodTable({ rows, unit }: { rows: Dict[]; unit: string }) {
     gross: a.gross + r.gross, fees: a.fees + r.fees, funding: a.funding + r.funding, net: a.net + r.net }),
   { trades: 0, wins: 0, losses: 0, gross: 0, fees: 0, funding: 0, net: 0 })
   return (
-    <div className="table-wrap" style={{ maxHeight: 420 }}>
+    <div className="table-wrap" role="region" aria-label={`${unit} profit and loss table`} tabIndex={0} style={{ maxHeight: 420 }}>
       <table className="grid">
         <thead>
           <tr>
@@ -281,7 +299,7 @@ function GroupTable({ title, rows, keyLabel, compact = false }: { title: string;
   return (
     <div className="card">
       <div className="card-head"><div className="card-title">{title} <span className="count">{rows.length}</span></div></div>
-      <div className="table-wrap" style={{ maxHeight: 300 }}>
+      <div className="table-wrap" role="region" aria-label={title} tabIndex={0} style={{ maxHeight: 300 }}>
         <table className="grid">
           <thead>
             <tr>
@@ -316,7 +334,7 @@ function Strategies({ rows, onPick }: { rows: Dict[]; onPick: (id: string) => vo
         <div className="card-title">By strategy <span className="count">{rows.length}</span></div>
         <span className="kpi-small">Click a row to focus on that strategy</span>
       </div>
-      <div className="table-wrap" style={{ maxHeight: 360 }}>
+      <div className="table-wrap" role="region" aria-label="By strategy" tabIndex={0} style={{ maxHeight: 360 }}>
         <table className="grid">
           <thead>
             <tr>
@@ -454,7 +472,7 @@ export default function Statistics() {
         <div className="card">
           <div className="card-head">
             <div className="card-title">{p.label} net P&amp;L <span className="count">{data.periods.length}</span></div>
-            <span className="kpi-small">green = profit · red = loss · hover a bar</span>
+            <span className="kpi-small">green = profit · red = loss · hover or tap a bar</span>
           </div>
           <PeriodBars rows={data.periods} period={sel.period} />
         </div>

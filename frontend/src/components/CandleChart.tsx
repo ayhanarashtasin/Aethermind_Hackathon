@@ -55,6 +55,7 @@ export default function CandleChart({ strategyId, symbol, defaultTf, onLivePrice
       grid: { vertLines: { color: '#141b27' }, horzLines: { color: '#141b27' } },
       rightPriceScale: { borderColor: '#1d2636' },
       timeScale: { borderColor: '#1d2636', timeVisible: true, secondsVisible: false, rightOffset: 6 },
+      handleScroll: { vertTouchDrag: false },
       crosshair: { mode: 0 },
     })
     const cs = c.addSeries(CandlestickSeries, {
@@ -225,8 +226,8 @@ export default function CandleChart({ strategyId, symbol, defaultTf, onLivePrice
         <div className="card-title">
           Candlestick Chart <span className="chip warn">{tf}</span>
         </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          <div className="tf-group" role="tablist" aria-label="Timeframe">
+        <div className="chart-controls">
+          <div className="tf-group" role="group" aria-label="Timeframe">
             {TFS.map((t) => (
               <button key={t} className={`tf ${t === tf ? 'active' : ''}`} onClick={() => setTf(t)} aria-pressed={t === tf}>
                 {t}
@@ -265,7 +266,7 @@ export default function CandleChart({ strategyId, symbol, defaultTf, onLivePrice
           <span className="neg">--- stop (SL)</span>
           <span className="pos">— take-profit (TP)</span>
           <span style={{ color: '#f59e0b' }}>··· working limit</span>
-          <label style={{ display: 'inline-flex', gap: 5, alignItems: 'center', cursor: 'pointer' }}>
+          <label className="chart-fills">
             <input type="checkbox" checked={showFills} onChange={(e) => setShowFills(e.target.checked)} /> Paper fills
           </label>
         </div>
