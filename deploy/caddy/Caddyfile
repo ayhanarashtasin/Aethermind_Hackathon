@@ -1,0 +1,18 @@
+# HTTPS front for the dashboard: https://{$BOT_DOMAIN}:8443
+# The certificate comes from Let's Encrypt via a DuckDNS DNS challenge (no port 80/443 needed).
+{
+	auto_https disable_redirects
+}
+
+{$BOT_DOMAIN}:8443 {
+	tls {
+		dns duckdns {$DUCKDNS_TOKEN}
+	}
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	reverse_proxy bot:8000
+}

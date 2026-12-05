@@ -15,8 +15,16 @@ No server credentials are stored in GitHub.
 
 ## Viewing the dashboard
 
+- **HTTPS (current): https://aethermind-bot.duckdns.org:8443** — a second container, `aethermind-caddy`
+  (`deploy/caddy/`), gets a Let's Encrypt certificate through a DuckDNS DNS challenge, so it needs neither
+  port 80 nor 443. It is enabled by the server's `/opt/aethermind-bot/.env` (never committed):
+  ```
+  COMPOSE_PROFILES=https
+  BOT_DOMAIN=aethermind-bot.duckdns.org
+  DUCKDNS_TOKEN=<token of the DuckDNS account that owns the domain>
+  ```
 - **Private:** `ssh -L 8100:127.0.0.1:8100 root@<server IP>`, then open http://localhost:8100
-- **Public (current, http://201.18.197.40:8100):** on the VPS, `echo BOT_BIND=0.0.0.0 > /opt/aethermind-bot/.env`, then
+- **Plain HTTP (also on, http://201.18.197.40:8100):** on the VPS, `echo BOT_BIND=0.0.0.0 > /opt/aethermind-bot/.env`, then
   `cd /opt/aethermind-bot && docker compose up -d`. Dashboard: `http://<server IP>:8100`.
   The dashboard has no login; it is paper trading only.
 
@@ -46,6 +54,7 @@ bash /opt/aethermind-bot/deploy/autodeploy.sh --force
 systemctl disable --now aethermind-deploy.timer
 rm /etc/systemd/system/aethermind-deploy.{service,timer} && systemctl daemon-reload
 cd /opt/aethermind-bot && docker compose down --rmi all
+docker volume rm aethermind-bot_caddy_data aethermind-bot_caddy_config
 rm -rf /opt/aethermind-bot /var/lib/aethermind-bot
 ```
 

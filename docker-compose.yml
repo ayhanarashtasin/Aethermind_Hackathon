@@ -30,3 +30,31 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+  # HTTPS on https://<BOT_DOMAIN>:8443 (Let's Encrypt via DuckDNS DNS challenge).
+  # Off unless enabled: on the server, .env contains COMPOSE_PROFILES=https, BOT_DOMAIN and DUCKDNS_TOKEN.
+  https:
+    profiles: [https]
+    build: deploy/caddy
+    image: aethermind-caddy:latest
+    container_name: aethermind-caddy
+    restart: unless-stopped
+    ports:
+      - "8443:8443"
+    environment:
+      BOT_DOMAIN: ${BOT_DOMAIN:-aethermind-bot.duckdns.org}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:-}
+    volumes:
+      - caddy_data:/data            # certificates survive redeploys
+      - caddy_config:/config
+    cpus: 0.5
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+volumes:
+  caddy_data:
+  caddy_config:
