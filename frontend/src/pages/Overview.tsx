@@ -187,6 +187,7 @@ type TrendForecast = {
     signal: 'UPTREND' | 'DOWNTREND' | 'NEUTRAL'
     p_up: number
     p_down_or_flat: number
+    anchor_close_price: number
     anchor_close_ms: number
     horizon_end_ms: number
   } | null
@@ -216,6 +217,10 @@ function GoldTrend({ trend }: { trend: TrendForecast }) {
           <div className="stat">
             <div className="label">Down or flat probability</div>
             <div className="v">{pct(forecast.p_down_or_flat, 1, false)}</div>
+          </div>
+          <div className="stat">
+            <div className="label">Reference close (USDT)</div>
+            <div className="v">{num(forecast.anchor_close_price)}</div>
           </div>
           <div className="stat">
             <div className="label">Hourly candle close</div>
