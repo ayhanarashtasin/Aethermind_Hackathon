@@ -1,0 +1,9 @@
+[Unit]
+Description=Aethermind bot: deploy new commits from GitHub main
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/aethermind-bot/deploy/autodeploy.sh
+TimeoutStartSec=1800

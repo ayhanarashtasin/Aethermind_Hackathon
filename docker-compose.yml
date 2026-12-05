@@ -1,0 +1,32 @@
+# Runs the bot isolated from anything else on the VPS.
+#   docker compose up -d --build      start / update
+#   docker compose down               stop (keeps ./data)
+name: aethermind-bot
+
+services:
+  bot:
+    build: .
+    image: aethermind-bot:latest
+    container_name: aethermind-bot
+    restart: unless-stopped
+    ports:
+      # Default: localhost only (reach it via an SSH tunnel). To make it public on http://<vps-ip>:8100,
+      # put BOT_BIND=0.0.0.0 in a .env file next to this one on the server. Change BOT_PORT if 8100 is taken.
+      # Ports 80/443 are left alone: they belong to the other project's Caddy.
+      - "${BOT_BIND:-127.0.0.1}:${BOT_PORT:-8100}:8000"
+    volumes:
+      - ./data:/app/data            # SQLite ledger survives redeploys
+    environment:
+      # Keep numba / lightgbm / numpy from grabbing every core on the shared VPS.
+      NUMBA_NUM_THREADS: "2"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    # Hard caps so this bot can never starve the other project on the VPS.
+    cpus: 1.5
+    mem_limit: 2g
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
