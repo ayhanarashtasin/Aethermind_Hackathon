@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8
+polars>=1.0      # research parity test only
+pyarrow>=15

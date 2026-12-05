@@ -1,0 +1,44 @@
+# Strategy bot configuration.
+# Only PAPER mode is implemented: real public Binance market data, simulated fills (see PLAN.md).
+mode: PAPER
+database: data/ledger.sqlite3
+workers: 4
+
+# Paper cost model (lab CostModel defaults; VIP0 fee tier is ASSUMED, not verified)
+costs:
+  taker_fee: 0.0005
+  maker_fee: 0.0002
+  half_spread: 0.00005   # only used when no live quote is available
+  slip_market: 0.00005
+  slip_stop: 0.0002
+  latency_ms: 150
+
+# One entry per strategy. `kind` selects the plug-in; any other keys override its defaults.
+strategies:
+  - kind: aapl_lux_eq_omni
+    enabled: true
+    initial_capital: 1000
+    sleeves: [0, 3, 2, 4, 5, 9, 7, 14, 10, 12, 15, 13]   # research fold 8 selection
+    fraction: 3.0
+    max_leverage: 3.5
+    cooldown_bars_after_stop: 60
+
+  - kind: aapl_lux_eq_mr
+    enabled: true
+    initial_capital: 1000
+    sleeves: [0, 8, 4]                                   # research fold 7 selection
+    fraction: 1.5
+    max_leverage: 2.5
+
+  - kind: googl_lux_eq_v3
+    enabled: true
+    initial_capital: 1000
+    sleeves: [13, 6, 1, 8]                               # fold 7 (the latest fold 8 selected none)
+    fraction: 2.2
+    max_leverage: 3.0
+    cooldown_bars_after_stop: 60
+
+  - kind: xau_im8w
+    enabled: true
+    initial_capital: 1000
+    leverage: 2.0
