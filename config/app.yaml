@@ -42,3 +42,5 @@ strategies:
     enabled: true
     initial_capital: 1000
     leverage: 2.0
+    trend_forecast:
+      enabled: true

@@ -11,7 +11,7 @@ import asyncio
 import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from backend.app.core.execution.contract import Contract
 from backend.app.core.execution.policies.base import Costs, ExecutionPolicy, PolicyContext
@@ -20,6 +20,7 @@ from backend.app.core.market.binance_rest import BinanceRest
 from backend.app.core.market.hub import MarketHub, StreamMux
 from backend.app.core.plugin import REGISTRY, StrategyPlugin
 from backend.app.core.store import Store
+from backend.app.strategies.xau_im8w.trend_feed import SYMBOL as XAU_SYMBOL, XauTrendFeed
 
 log = logging.getLogger("engine")
 MIN_MS = 60_000
@@ -41,7 +42,7 @@ class Runner:
     last_error: str | None = None
     busy: bool = False
     pending_bar: int | None = None
-    extra: dict = field(default_factory=dict)
+    trend: XauTrendFeed | None = None
 
 
 class Engine:
@@ -82,7 +83,11 @@ class Engine:
             hub.history_minutes = max(hub.history_minutes, plugin.history_minutes)
             hub.needs_premium |= plugin.needs_premium
             hub.needs_oi |= plugin.needs_oi
-            self.runners[plugin.id] = Runner(plugin, None, hub)  # policy after contracts are known
+            trend = None
+            forecast = sc.get("trend_forecast", {})
+            if plugin.kind == "xau_im8w" and plugin.symbol == XAU_SYMBOL and forecast.get("enabled", False):
+                trend = XauTrendFeed(self.rest, forecast.get("training_data"))
+            self.runners[plugin.id] = Runner(plugin, None, hub, trend=trend)  # policy after contracts are known
 
     async def start(self):
         self.build()
@@ -120,6 +125,9 @@ class Engine:
         self.mux.start()
         self.started_ms = now_ms()
         self._tasks.append(asyncio.create_task(self._timer_loop()))
+        for r in self.runners.values():
+            if r.trend is not None:
+                self._tasks.append(asyncio.create_task(r.trend.run()))
         self.ready = True
         self.incident("INFO", "engine", f"started in {self.mode} mode with {len(self.runners)} strategies on "
                                         f"{', '.join(self.hubs)}")
@@ -143,6 +151,7 @@ class Engine:
     async def stop(self):
         for t in self._tasks:
             t.cancel()
+        await asyncio.gather(*self._tasks, return_exceptions=True)
         if getattr(self, 'mux', None):
             await self.mux.stop()
         for h in self.hubs.values():

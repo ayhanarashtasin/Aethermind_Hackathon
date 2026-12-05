@@ -110,6 +110,7 @@ async def overview(sid: str, request: Request):
                    "forming": hub.forming, **{k: v for k, v in hub.health().items()
                                               if k in ("quote_latency_ms", "quote_age_ms", "last_trade_age_ms")}},
         "policy": r.policy.describe(),
+        "trend_forecast": r.trend.state if r.trend is not None else None,
         "position": _position(r),
         "account": _account(r, eng),
         "pipeline": {**hub.health(), "evals": r.evals, "last_eval_ms": r.last_eval_ms,

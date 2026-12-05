@@ -181,6 +181,60 @@ function Account({ a }: { a: Dict }) {
   )
 }
 
+type TrendForecast = {
+  status: 'warming_up' | 'ready' | 'stale' | 'unavailable'
+  forecast: {
+    signal: 'UPTREND' | 'DOWNTREND' | 'NEUTRAL'
+    p_up: number
+    p_down_or_flat: number
+    anchor_close_ms: number
+    horizon_end_ms: number
+  } | null
+}
+
+function GoldTrend({ trend }: { trend: TrendForecast }) {
+  const forecast = trend.forecast
+  const labels = { UPTREND: 'Uptrend', DOWNTREND: 'Downtrend', NEUTRAL: 'Neutral' }
+  return (
+    <section className="card" aria-label="XAUUSDT 12-hour trend forecast">
+      <div className="card-head">
+        <div className="card-title">XAUUSDT 12-hour trend forecast</div>
+        {trend.status === 'stale' && <span className="chip warn">Last available forecast</span>}
+      </div>
+      {forecast ? (
+        <div className="account">
+          <div className="stat">
+            <div className="label">Model signal</div>
+            <div className={`v ${forecast.signal === 'UPTREND' ? 'pos' : forecast.signal === 'DOWNTREND' ? 'neg' : ''}`}>
+              {labels[forecast.signal]}
+            </div>
+          </div>
+          <div className="stat">
+            <div className="label">Up probability</div>
+            <div className="v">{pct(forecast.p_up, 1, false)}</div>
+          </div>
+          <div className="stat">
+            <div className="label">Down or flat probability</div>
+            <div className="v">{pct(forecast.p_down_or_flat, 1, false)}</div>
+          </div>
+          <div className="stat">
+            <div className="label">Hourly candle close</div>
+            <div className="v">{utc(forecast.anchor_close_ms, false)}</div>
+          </div>
+          <div className="stat">
+            <div className="label">Forecast through</div>
+            <div className="v">{utc(forecast.horizon_end_ms, false)}</div>
+          </div>
+        </div>
+      ) : (
+        <div className="dim">
+          {trend.status === 'warming_up' ? 'Loading market history and fitting the model.' : 'Forecast unavailable. The bot will retry.'}
+        </div>
+      )}
+    </section>
+  )
+}
+
 function kindChip(kind: string) {
   if (kind === 'ENTER_LONG') return <span className="chip blue">BUY / ENTER LONG</span>
   if (kind === 'ENTER_SHORT') return <span className="chip violet">SELL / ENTER SHORT</span>
@@ -442,6 +496,7 @@ export default function Overview({ meta }: { meta: Dict }) {
           )}
           <Kpis d={d} now={now} livePx={livePx} />
           <Account a={d.account} />
+          {d.trend_forecast && <GoldTrend trend={d.trend_forecast} />}
           <div className="split">
             <CandleChart strategyId={active} symbol={d.info.symbol} defaultTf={d.info.timeframe === '5m' ? '5m' : '15m'}
               onLivePrice={setLivePx} />

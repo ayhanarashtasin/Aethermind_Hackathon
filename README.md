@@ -32,6 +32,12 @@ At startup the bot loads 30 days of 1m history per symbol (10 days for XAU). Tha
 
 Sleeve selections, sizing and capital are set in `config/app.yaml`.
 
+### XAUUSDT 12-hour trend forecast
+
+On **Overview → XAU IM8W**, the forecast shows the model signal and both class probabilities for the next 12 hours. The bot refreshes it five minutes after each UTC hour closes. The Random Forest, HistGradientBoosting and LightGBM ensemble uses the notebook's causal features and 55% signal threshold. Paper orders still follow the IM8/WKS rules.
+
+By default, the bot fits the ensemble on the latest 28 days of Binance public market data at startup and refits every 14 days while running. That training window differs from the notebook's research period, so its reported research scores do not apply to the live forecast. To fit on the original dataset, install `requirements-dev.txt` for Parquet support and set `trend_forecast.training_data` under `xau_im8w` in `config/app.yaml` to the path of the notebook's `XAUUSDT_USDM_DATA` directory. That model is fitted at startup and uses live inputs for each hourly forecast. Set `trend_forecast.enabled` to `false` to disable it.
+
 ## Architecture
 
 ```
